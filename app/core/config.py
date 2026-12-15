@@ -3,8 +3,8 @@ import os
 from pathlib import Path
 
 APP_NAME = "MahaGovServicesStudio"
-APP_VERSION = "0.1.0"
-SCHEMA_VERSION = 1
+APP_VERSION = "0.2.0-dev"
+SCHEMA_VERSION = 2
 
 def user_data_dir() -> Path:
     base = os.environ.get("LOCALAPPDATA")
@@ -13,7 +13,7 @@ def user_data_dir() -> Path:
     else:
         path = Path.home() / f".{APP_NAME}"
     path.mkdir(parents=True, exist_ok=True)
-    for name in ("backups", "logs", "exports"):
+    for name in ("backups", "logs", "exports", "gr_documents"):
         (path / name).mkdir(exist_ok=True)
     return path
 

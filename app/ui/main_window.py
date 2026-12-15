@@ -13,10 +13,13 @@ from PySide6.QtWidgets import (
 from app.core.config import APP_NAME,APP_VERSION,user_data_dir,bundled_data_path
 from app.core.database import Database
 from app.core.repository import ServicesRepository
+from app.repositories.gr_repository import GRRepository
+from app.ui.gr_manager_widget import GRManagerWidget
+from app.ui.service_editor_widget import ServiceEditorWidget
 
 class MainWindow(QMainWindow):
     def __init__(self, db: Database, repo: ServicesRepository):
-        super().__init__(); self.db=db; self.repo=repo; self.current_record=None; self.dirty=False
+        super().__init__(); self.db=db; self.repo=repo; self.gr_repo=GRRepository(db); self.current_record=None; self.dirty=False
         self.setWindowTitle(f"{APP_NAME} · Maharashtra Government Services Intelligence")
         self.resize(1500,920); self.setMinimumSize(1100,700)
         self._style(); self._menus(); self._build()
@@ -63,6 +66,7 @@ class MainWindow(QMainWindow):
         self.tabs=QTabWidget(); outer.addWidget(self.tabs,1)
         self.dashboard=QWidget(); self.tabs.addTab(self.dashboard,"Overview")
         self.explorer=QWidget(); self.tabs.addTab(self.explorer,"Service Explorer")
+        self.gr_manager=GRManagerWidget(self.db); self.tabs.addTab(self.gr_manager,"GR Evidence Manager")
         self.audit_page=QWidget(); self.tabs.addTab(self.audit_page,"Data Quality")
         self._build_dashboard(); self._build_explorer(); self._build_audit()
         self.setCentralWidget(central); self.setStatusBar(QStatusBar())
@@ -103,10 +107,10 @@ class MainWindow(QMainWindow):
         self.tree.itemSelectionChanged.connect(self.selection_changed); split.addWidget(self.tree)
         detail=QWidget(); dl=QVBoxLayout(detail); self.detail_title=QLabel("Select a service"); self.detail_title.setStyleSheet("font-size:16pt;font-weight:700;color:#173b66")
         self.detail_meta=QLabel("The original record is retained in the local SQLite database."); self.detail_meta.setWordWrap(True)
-        self.editor=QPlainTextEdit(); self.editor.setLineWrapMode(QPlainTextEdit.LineWrapMode.NoWrap); self.editor.setPlaceholderText("Select a service to view its complete JSON payload.")
-        self.editor.textChanged.connect(self._mark_dirty)
+        self.editor=ServiceEditorWidget()
+        self.editor.dirty_changed.connect(self._mark_dirty)
         actions=QHBoxLayout(); self.save_btn=QPushButton("Save service changes"); self.save_btn.clicked.connect(self.save_service); self.save_btn.setEnabled(False)
-        copy_btn=QPushButton("Copy JSON"); copy_btn.setProperty("secondary",True); copy_btn.clicked.connect(lambda: self.editor.selectAll() or self.editor.copy())
+        copy_btn=QPushButton("Copy JSON"); copy_btn.setProperty("secondary",True); copy_btn.clicked.connect(lambda: self.editor.raw_json.selectAll() or self.editor.raw_json.copy())
         actions.addWidget(self.save_btn); actions.addWidget(copy_btn); actions.addStretch()
         dl.addWidget(self.detail_title); dl.addWidget(self.detail_meta); dl.addWidget(self.editor,1); dl.addLayout(actions)
         split.addWidget(detail); split.setSizes([430,900]); lay.addWidget(split,1)
@@ -167,13 +171,12 @@ class MainWindow(QMainWindow):
         self.current_record=ctx[1]; self.dirty=False; self.save_btn.setEnabled(False)
         self.detail_title.setText(row["name_en"] or ctx[1])
         self.detail_meta.setText(f'ID: {ctx[1]}   |   Marathi: {row["name_mr"] or "Not supplied"}   |   Revision: {row["revision"]}')
-        self.editor.blockSignals(True); self.editor.setPlainText(json.dumps(json.loads(row["payload_json"]),ensure_ascii=False,indent=2)); self.editor.blockSignals(False)
+        self.editor.load_service(json.loads(row["payload_json"]), self.gr_repo.get_evidence_for_service(ctx[1]))
 
     def save_service(self):
         if not self.current_record: return
         try:
-            payload=json.loads(self.editor.toPlainText())
-            if not isinstance(payload,dict): raise ValueError("Service JSON must be an object.")
+            payload=self.editor.build_payload()
             self.db.update_service(self.current_record,payload)
             self.dirty=False; self.save_btn.setEnabled(False); self.refresh_dashboard()
             QMessageBox.information(self,"Saved","Service changes saved to local SQLite. A sync-outbox operation was recorded for future cloud sync.")
