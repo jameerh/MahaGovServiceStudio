@@ -1,0 +1,58 @@
+openapi: 3.1.0
+info:
+  title: MahaGov Services Sync API
+  version: 1.0.0-draft
+  description: Future cloud synchronization contract. Not implemented in release 0.1.
+servers:
+  - url: https://api.example.invalid/api/v1
+paths:
+  /sync/push:
+    post:
+      summary: Submit idempotent client changes
+      security: [{ bearerAuth: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [device_id, operations]
+              properties:
+                device_id: { type: string, format: uuid }
+                operations:
+                  type: array
+                  items:
+                    type: object
+                    required: [operation_id, entity_type, entity_id, operation, base_revision, payload]
+                    properties:
+                      operation_id: { type: string, format: uuid }
+                      entity_type: { type: string }
+                      entity_id: { type: string }
+                      operation: { type: string, enum: [UPSERT, DELETE] }
+                      base_revision: { type: integer, minimum: 0 }
+                      payload: { type: object }
+      responses:
+        "200": { description: Accepted, rejected or conflicted operation results }
+        "401": { description: Authentication required }
+        "409": { description: Revision conflict }
+  /sync/pull:
+    get:
+      summary: Pull changes after a server cursor
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - in: query
+          name: cursor
+          schema: { type: string }
+      responses:
+        "200": { description: Ordered change page and next cursor }
+  /health:
+    get:
+      summary: Health probe
+      responses:
+        "200": { description: API is healthy }
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
