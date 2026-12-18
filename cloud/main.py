@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import os
 from typing import Callable
 
 import jwt
@@ -10,6 +11,7 @@ from cloud.auth import (
     JWT_ALGORITHM,
     JWT_SECRET,
     InMemoryAuthStore,
+    PostgresAuthStore,
     bearer_scheme,
     create_access_token,
 )
@@ -29,9 +31,14 @@ from cloud.schemas import (
 from cloud.sync_engine import SyncEngine
 
 
-def create_app(auth_store: InMemoryAuthStore | None = None, sync_engine: SyncEngine | None = None) -> FastAPI:
+def create_app(auth_store: InMemoryAuthStore | PostgresAuthStore | None = None, sync_engine: SyncEngine | None = None) -> FastAPI:
     app = FastAPI(title="MahaGov Services Studio Cloud API", version="0.3.0-dev")
-    store = auth_store or InMemoryAuthStore()
+    if auth_store is not None:
+        store = auth_store
+    elif os.environ.get("MAHAGOV_PG_URL"):
+        store = PostgresAuthStore(os.environ["MAHAGOV_PG_URL"])
+    else:
+        store = InMemoryAuthStore()
     engine = sync_engine or SyncEngine()
     app.state.auth_store = store
     app.state.sync_engine = engine
