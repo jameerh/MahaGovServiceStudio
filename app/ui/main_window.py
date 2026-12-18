@@ -16,6 +16,7 @@ from app.core.repository import ServicesRepository
 from app.repositories.gr_repository import GRRepository
 from app.ui.gr_manager_widget import GRManagerWidget
 from app.ui.service_editor_widget import ServiceEditorWidget
+from app.ui.sync_widget import SyncWidget
 
 class MainWindow(QMainWindow):
     def __init__(self, db: Database, repo: ServicesRepository):
@@ -67,6 +68,7 @@ class MainWindow(QMainWindow):
         self.dashboard=QWidget(); self.tabs.addTab(self.dashboard,"Overview")
         self.explorer=QWidget(); self.tabs.addTab(self.explorer,"Service Explorer")
         self.gr_manager=GRManagerWidget(self.db); self.tabs.addTab(self.gr_manager,"GR Evidence Manager")
+        self.sync_page=SyncWidget(self.db); self.tabs.addTab(self.sync_page,"Cloud Sync")
         self.audit_page=QWidget(); self.tabs.addTab(self.audit_page,"Data Quality")
         self._build_dashboard(); self._build_explorer(); self._build_audit()
         self.setCentralWidget(central); self.setStatusBar(QStatusBar())

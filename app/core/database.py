@@ -77,7 +77,7 @@ class Database:
                 import platform
                 self.conn.execute("INSERT INTO devices VALUES(?,?,?,?,?)",(did,platform.node() or "Windows Device",platform.system(),utc_now(),utc_now()))
 
-        migrations = {2: self._migrate_v2_gr_evidence}
+        migrations = {2: self._migrate_v2_gr_evidence, 3: self._migrate_v3_sync_state}
         for version in sorted(migrations):
             if version > SCHEMA_VERSION:
                 continue
@@ -183,6 +183,17 @@ class Database:
         ]
         for stmt in statements:
             self.conn.execute(stmt)
+
+    def _migrate_v3_sync_state(self):
+        self.conn.execute("""
+            CREATE TABLE IF NOT EXISTS sync_state (
+              id INTEGER PRIMARY KEY CHECK(id = 1),
+              pull_cursor INTEGER NOT NULL DEFAULT 0,
+              last_sync_at TEXT,
+              last_error TEXT
+            )
+        """)
+        self.conn.execute("INSERT OR IGNORE INTO sync_state(id, pull_cursor) VALUES(1, 0)")
 
     @property
     def device_id(self) -> str:

@@ -50,18 +50,23 @@ class V2MigrationCertificationTests(unittest.TestCase):
 
     def test_01_fresh_v1_to_v2_migration(self):
         db = Database(self.db_path)
-        versions = [r["version"] for r in db.conn.execute("SELECT version FROM schema_migrations ORDER BY version")]
-        self.assertEqual(versions, [1, 2])
-        tables = {r["name"] for r in db.conn.execute("SELECT name FROM sqlite_master WHERE type='table'")}
-        self.assertTrue({"gr_evidence", "gr_metadata_revisions", "gr_documents", "service_gr_links"}.issubset(tables))
-        db.close()
+        try:
+            versions = [r["version"] for r in db.conn.execute("SELECT version FROM schema_migrations ORDER BY version")]
+            self.assertTrue({1, 2}.issubset(set(versions)))
+            tables = {r["name"] for r in db.conn.execute("SELECT name FROM sqlite_master WHERE type='table'")}
+            self.assertTrue({"gr_evidence", "gr_metadata_revisions", "gr_documents", "service_gr_links"}.issubset(tables))
+        finally:
+            db.close()
 
     def test_02_repeated_migration_idempotent(self):
         db = Database(self.db_path)
-        db._migrate()
-        versions = [r["version"] for r in db.conn.execute("SELECT version FROM schema_migrations ORDER BY version")]
-        self.assertEqual(versions, [1, 2])
-        db.close()
+        try:
+            before = [r["version"] for r in db.conn.execute("SELECT version FROM schema_migrations ORDER BY version")]
+            db._migrate()
+            after = [r["version"] for r in db.conn.execute("SELECT version FROM schema_migrations ORDER BY version")]
+            self.assertEqual(before, after)
+        finally:
+            db.close()
 
     def test_03_failed_migration_complete_rollback(self):
         db = Database(self.db_path)

@@ -3,8 +3,8 @@ import os
 from pathlib import Path
 
 APP_NAME = "MahaGovServicesStudio"
-APP_VERSION = "0.2.0-dev"
-SCHEMA_VERSION = 2
+APP_VERSION = "0.3.0-dev"
+SCHEMA_VERSION = 3
 
 def user_data_dir() -> Path:
     base = os.environ.get("LOCALAPPDATA")
