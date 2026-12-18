@@ -14,6 +14,7 @@ from cloud.auth import (
     PostgresAuthStore,
     bearer_scheme,
     create_access_token,
+    get_jwt_secret,
 )
 from cloud.schemas import (
     DeviceRegisterRequest,
@@ -36,6 +37,7 @@ def create_app(auth_store: InMemoryAuthStore | PostgresAuthStore | None = None, 
     if auth_store is not None:
         store = auth_store
     elif os.environ.get("MAHAGOV_PG_URL"):
+        get_jwt_secret(require_env=True)
         store = PostgresAuthStore(os.environ["MAHAGOV_PG_URL"])
     else:
         store = InMemoryAuthStore()

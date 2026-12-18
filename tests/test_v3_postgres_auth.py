@@ -9,9 +9,20 @@ from cloud.schemas import UserRole
 
 class V3PostgresAuthTests(unittest.TestCase):
     def test_create_app_selects_postgres_when_env_set(self):
-        with patch.dict(os.environ, {"MAHAGOV_PG_URL": "postgresql://u:p@localhost:5432/db"}):
+        with patch.dict(
+            os.environ,
+            {
+                "MAHAGOV_PG_URL": "postgresql://u:p@localhost:5432/db",
+                "MAHAGOV_JWT_SECRET": "a" * 32,
+            },
+        ):
             app = create_app()
             self.assertIsInstance(app.state.auth_store, PostgresAuthStore)
+
+    def test_create_app_requires_jwt_secret_in_postgres_mode(self):
+        with patch.dict(os.environ, {"MAHAGOV_PG_URL": "postgresql://u:p@localhost:5432/db"}, clear=True):
+            with self.assertRaises(RuntimeError):
+                create_app()
 
     def test_create_app_defaults_to_inmemory_when_env_unset(self):
         env = {k: v for k, v in os.environ.items() if k != "MAHAGOV_PG_URL"}

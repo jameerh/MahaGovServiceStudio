@@ -13,6 +13,15 @@ from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 
 from cloud.schemas import UserRole
 
+def get_jwt_secret(require_env: bool = False) -> str:
+    secret = os.environ.get("MAHAGOV_JWT_SECRET")
+    if require_env:
+        if not secret or len(secret.encode("utf-8")) < 32:
+            raise RuntimeError("MAHAGOV_JWT_SECRET must be set and at least 32 bytes in production.")
+        return secret
+    return secret or JWT_SECRET
+
+
 JWT_SECRET = os.environ.get("MAHAGOV_JWT_SECRET") or secrets.token_urlsafe(32)
 JWT_ALGORITHM = "HS256"
 ACCESS_TOKEN_MINUTES = 15
