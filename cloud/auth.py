@@ -13,7 +13,7 @@ from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 
 from cloud.schemas import UserRole
 
-JWT_SECRET = os.environ.get("MAHAGOV_JWT_SECRET", "dev-secret-change-in-production")
+JWT_SECRET = os.environ.get("MAHAGOV_JWT_SECRET") or secrets.token_urlsafe(32)
 JWT_ALGORITHM = "HS256"
 ACCESS_TOKEN_MINUTES = 15
 REFRESH_TOKEN_DAYS = 30
